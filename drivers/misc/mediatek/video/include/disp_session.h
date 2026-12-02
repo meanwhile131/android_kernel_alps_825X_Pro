@@ -361,9 +361,10 @@ struct disp_session_info {
 	/* notes: for better Accuracy, updateFPS = real_fps*100 */
 	unsigned int updateFPS;
 	unsigned int is_updateFPS_stable;
+#ifdef CONFIG_ATC_FASTDISP_VERSION
 	/*include android cfg true ,else false. indicate fast and android */
 	bool android_cfg;
-
+#endif
 };
 
 struct disp_buffer_info {

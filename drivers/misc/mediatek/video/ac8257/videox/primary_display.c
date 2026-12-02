@@ -3766,7 +3766,9 @@ static void disp_features_enable(void)
 
 	unsigned int fast_avm_enable = 0;
 #ifndef CONFIG_ATC_FASTDISP_VERSION
+#ifdef METAZONE_FAST_DMS_INDEX
 	unsigned int fast_dms_enable = 0;
+#endif
 #endif
 
 	r = MetaZone_Read(METAZONE_FAST_AVM_INDEX, &fast_avm_enable);
@@ -3787,6 +3789,11 @@ static void disp_features_enable(void)
 	g_fast_avm_enable = fast_avm_enable;
 #ifndef CONFIG_ATC_FASTDISP_VERSION
 
+	/* METAZONE_FAST_DMS_INDEX is supplied by a vendor-generated metazone
+	 * header in the AutoChips Android build; it is not in the GPL package.
+	 * Skip the fast-DMS read when the index is not defined.
+	 */
+#ifdef METAZONE_FAST_DMS_INDEX
 	r = MetaZone_Read(METAZONE_FAST_DMS_INDEX, &fast_dms_enable);
 
 	if (MZ_SUCCESS == r) {
@@ -3798,6 +3805,7 @@ static void disp_features_enable(void)
 	} else {
 		DISPERR("read fast dms metazone bit failed, ret is %x\n", r);
 	}
+#endif /* METAZONE_FAST_DMS_INDEX */
 #endif
 	/*whether open ext display */
 	r = MetaZone_Read(METAZONE_OPEN_EXT_DISP_INDEX, &g_open_ext_disp);

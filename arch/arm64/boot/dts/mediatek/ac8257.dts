@@ -446,6 +446,14 @@ maxcpus=8 firmware_class.path=/vendor/firmware loop.max_part=7";
 		interrupts = <GIC_SPI 115 IRQ_TYPE_LEVEL_HIGH>;
 	};
 
+	/* Stock ac8257.dtb has this node; the stock DTBO overlay targets
+	 * forfan_gpio (&forfan_gpio) to add GPIO_* props. Without the symbol,
+	 * LK ufdt_apply_overlay() fails ("Couldn't find 'forfan_gpio' symbol in
+	 * main dtb"). Node body is otherwise empty in stock. */
+	forfan_gpio: forfan_gpio@ {
+		compatible = "cxj,ac8257_forfan_gpio";
+	};
+
 	toprgu@10007000 {
 		compatible = "mediatek,toprgu";
 		reg = <0 0x10007000 0 0x1000>;

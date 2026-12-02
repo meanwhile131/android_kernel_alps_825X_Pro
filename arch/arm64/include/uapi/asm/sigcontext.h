@@ -50,7 +50,12 @@ struct fpsimd_context {
 	struct _aarch64_ctx head;
 	__u32 fpsr;
 	__u32 fpcr;
+#if defined(__SIZEOF_INT128__)
 	__uint128_t vregs[32];
+#else
+	/* 32-bit consumers (e.g. armv7a) have no __uint128_t; keep 16-byte slots. */
+	__u64 vregs[32][2];
+#endif
 };
 
 /* ESR_EL1 context */

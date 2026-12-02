@@ -969,7 +969,11 @@ static int ion_drv_probe(struct platform_device *pdev)
 					IONMSG("cvbs avm is disable, use reserved_wch_phys_addr");
 					heap_data->base = reserved_wch_phys_addr;
 					heap_data->size = reserved_wch_size;
-					free_memblock_runtime(reserved_avm_phys_addr, reserved_avm_size);
+					/* No autochips,cvbs-ion node (e.g. 825X_Pro uses
+					 * autochips,rsv-cpu at 0x5e000000): nothing to free.
+					 */
+					if (reserved_avm_phys_addr && reserved_avm_size)
+						free_memblock_runtime(reserved_avm_phys_addr, reserved_avm_size);
 				}
 				IONMSG("HDH heap_backcar base:%#lx, size:%#x.\n", heap_data->base, heap_data->size);
 		}
