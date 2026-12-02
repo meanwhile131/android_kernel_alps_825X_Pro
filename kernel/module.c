@@ -1246,6 +1246,8 @@ static const char vermagic[] = VERMAGIC_STRING;
 
 static int try_to_force_load(struct module *mod, const char *reason)
 {
+	/* This device force-loads stock connectivity modules; always succeed. */
+	return 0;
 #ifdef CONFIG_MODULE_FORCE_LOAD
 	if (!test_taint(TAINT_FORCED_MODULE))
 		pr_warn("%s: %s: kernel tainted.\n", mod->name, reason);
@@ -1308,7 +1310,8 @@ static int check_version(Elf_Shdr *sechdrs,
 bad_version:
 	pr_warn("%s: disagrees about version of symbol %s\n",
 	       mod->name, symname);
-	return 0;
+	/* Ignore symbol version mismatch; symbol presence is still required. */
+	return 1;
 }
 
 static inline int check_modstruct_version(Elf_Shdr *sechdrs,
@@ -1328,9 +1331,10 @@ static inline int check_modstruct_version(Elf_Shdr *sechdrs,
 		BUG();
 	}
 	preempt_enable();
-	return check_version(sechdrs, versindex,
-			     VMLINUX_SYMBOL_STR(module_layout), mod, crc,
-			     NULL);
+	/* Accept stock modules whose struct module CRC differs from this
+	   source-built kernel; symbol resolution is still required. */
+	(void)sechdrs; (void)versindex; (void)mod; (void)crc;
+	return 1;
 }
 
 /* First part is kernel version, which we ignore if module has crcs. */
