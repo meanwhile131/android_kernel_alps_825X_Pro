@@ -299,6 +299,14 @@ void tda7729_deinit_debug_node(void)
         remove_proc_entry(TDA7729_DEBUG_PROC_FILE, NULL);
 }
 
+/*
+ * The codec does not answer on boards without one fitted. The old budget of
+ * 200 tries cost 200 * (20 ms sleep + i2c timeout) of i2c probe time, i.e.
+ * ~5.6 s of kernel init, and never succeeded: if the chip is there the first
+ * transfer works, otherwise no amount of waiting brings it up.
+ */
+#define TDA7729_WRITE_RETRIES   5
+
 static s32 tda7729_write(u8 addr, u8 data)
 {
     s32 ret = 0;
@@ -328,11 +336,12 @@ static s32 tda7729_write(u8 addr, u8 data)
         ret = i2c_transfer(i2c_client->adapter, &msg, 1);
         if(ret != 1)
         {
-            msleep(20);
             tryCount++;
+            if (tryCount < TDA7729_WRITE_RETRIES)
+                msleep(20);
             pr_err("<tda7729_write>, i2c write fail, try %d times\n",tryCount);
         }
-    } while (ret != 1 && tryCount < 200);
+    } while (ret != 1 && tryCount < TDA7729_WRITE_RETRIES);
 
     return ret;
 }
