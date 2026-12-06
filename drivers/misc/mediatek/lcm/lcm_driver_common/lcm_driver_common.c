@@ -520,20 +520,21 @@ int lcm_get_gpio_info(struct platform_device *pdev)
 	}
 #endif
 
+	/*
+	 * Only boards with the gowin FPGA panel supply describe these states;
+	 * the 825X_Pro DTBO has just the rst/power_en ones. They are optional,
+	 * so do not fail the whole lookup when they are absent.
+	 */
 	lcm_gowin_bridge_chip_power_en0 = pinctrl_lookup_state(pinctrl1, "state_gowin_bridge_chip_power_en0");
 	if (IS_ERR(lcm_gowin_bridge_chip_power_en0)) {
-		ret = PTR_ERR(lcm_gowin_bridge_chip_power_en0);
 		lcm_gowin_bridge_chip_power_en0 = NULL;
-		LCM_DRIVER_ERROR("Cannot find pinctrl state_gowin_bridge_chip_power_en0!\n");
-		goto error;
+		LCM_DRIVER_INFO("no pinctrl state_gowin_bridge_chip_power_en0\n");
 	}
 
 	lcm_gowin_bridge_chip_power_en1 = pinctrl_lookup_state(pinctrl1, "state_gowin_bridge_chip_power_en1");
 	if (IS_ERR(lcm_gowin_bridge_chip_power_en1)) {
-		ret = PTR_ERR(lcm_gowin_bridge_chip_power_en1);
 		lcm_gowin_bridge_chip_power_en1 = NULL;
-		LCM_DRIVER_ERROR("Cannot find pinctrl state_gowin_bridge_chip_power_en1!\n");
-		goto error;
+		LCM_DRIVER_INFO("no pinctrl state_gowin_bridge_chip_power_en1\n");
 	}
 
 	LCM_DRIVER_INFO("leave\n");
@@ -550,42 +551,42 @@ EXPORT_SYMBOL(lcm_get_gpio_info);
 
 void lcm_gpio_output(int pin, int level)
 {
+	struct pinctrl_state *state;
+
 	LCM_DRIVER_INFO("lcm_gpio_output pin = %d, level = %d\n", pin, level);
 
-	if ((!pinctrl1) || (!rst_output1) || (!rst_output0) || (!power_en_output1) ||
-		(!power_en_output0) || (!lcm_gowin_bridge_chip_power_en0) ||
-		(!lcm_gowin_bridge_chip_power_en1)) {
-		LCM_DRIVER_ERROR("invalid params!\n");
+	if (!pinctrl1) {
+		LCM_DRIVER_ERROR("no pinctrl for the LCM GPIOs!\n");
 
-		return ;
+		return;
 	}
+
+	/*
+	 * Only the state that is actually driven here is required. The gowin
+	 * panel supply states are missing from the DTBO of boards that do not
+	 * carry the FPGA, and failing on them used to make the panel reset and
+	 * power enable pins unavailable on those panels.
+	 */
 	if (LVDS_BRIDGE_IC_RESET_PIN == pin) {
-		if (level) {
-			pinctrl_select_state(pinctrl1, rst_output1);
-		} else {
-			pinctrl_select_state(pinctrl1, rst_output0);
-		}
-
+		state = level ? rst_output1 : rst_output0;
 	} else if (LCM_POWER_EN_PIN == pin) {
-		if (level) {
-			pinctrl_select_state(pinctrl1, power_en_output1);
-		} else {
-			pinctrl_select_state(pinctrl1, power_en_output0);
-		}
-	} /*else if (GOWIN_BRIDGE_IC_POWER_EN_PIN0 == pin) {
-		if (level) {
-			pinctrl_select_state(pinctrl1, lcm_gowin_bridge_chip_power_en0);
-		} else {
-			pinctrl_select_state(pinctrl1, lcm_gowin_bridge_chip_power_en0);
-		}
-	}*/ else if (GOWIN_BRIDGE_IC_POWER_EN_PIN1 == pin) {
-		if (level) {
-			pinctrl_select_state(pinctrl1, lcm_gowin_bridge_chip_power_en1);
-		} else {
-			pinctrl_select_state(pinctrl1, lcm_gowin_bridge_chip_power_en0);
-		}
+		state = level ? power_en_output1 : power_en_output0;
+	} else if (GOWIN_BRIDGE_IC_POWER_EN_PIN1 == pin) {
+		state = level ? lcm_gowin_bridge_chip_power_en1 :
+				lcm_gowin_bridge_chip_power_en0;
+	} else {
+		LCM_DRIVER_ERROR("unknown pin %d!\n", pin);
+
+		return;
 	}
 
+	if (!state) {
+		LCM_DRIVER_ERROR("no pinctrl state for pin %d!\n", pin);
+
+		return;
+	}
+	if (pinctrl_select_state(pinctrl1, state))
+		LCM_DRIVER_ERROR("failed to set pin %d to %d!\n", pin, level);
 }
 
 #ifdef LVDS_BRIGE_IC_DS90UB941_DS90UB948_ENABLE
