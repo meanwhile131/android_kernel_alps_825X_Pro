@@ -78,6 +78,12 @@ _hostc_flags   = $(HOSTCFLAGS)   $(HOST_EXTRACFLAGS)   \
 _hostcxx_flags = $(HOSTCXXFLAGS) $(HOST_EXTRACXXFLAGS) \
                  $(HOSTCXXFLAGS_$(basetarget).o)
 
+# Android's PATH interposer hides the host linker; use the lld shipped with clang.
+ifneq ($(findstring clang,$(shell $(HOSTCC) --version 2>/dev/null)),)
+_hostc_flags   += -fuse-ld=lld
+_hostcxx_flags += -fuse-ld=lld
+endif
+
 ifeq ($(KBUILD_SRC),)
 __hostc_flags	= $(_hostc_flags)
 __hostcxx_flags	= $(_hostcxx_flags)

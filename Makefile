@@ -777,7 +777,11 @@ ifeq ($(cc-name),clang)
 ifneq ($(CROSS_COMPILE),)
 CLANG_TRIPLE    ?= $(CROSS_COMPILE)
 CLANG_TARGET	:= --target=$(notdir $(CLANG_TRIPLE:%-=%))
-GCC_TOOLCHAIN	:= $(realpath $(dir $(shell which $(LD)))/..)
+endif
+# Derive clang's --gcc-toolchain from an absolute CROSS_COMPILE so clang can
+# find the matching assembler and linker.
+ifneq ($(filter /%,$(LD)),)
+GCC_TOOLCHAIN	:= $(realpath $(dir $(firstword $(LD)))/..)
 endif
 ifneq ($(GCC_TOOLCHAIN),)
 CLANG_GCC_TC	:= --gcc-toolchain=$(GCC_TOOLCHAIN)
